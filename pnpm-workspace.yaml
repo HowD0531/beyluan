@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+
+# pnpm 10 預設不執行套件的 install script，Prisma 需要下載 query engine。
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - "prisma"
+  - "@nestjs/core"
+  - "unrs-resolver"

@@ -1,0 +1,17 @@
+# 本機開發用 PostgreSQL。也可以直接把 DATABASE_URL 指到 Railway Postgres 的 public URL。
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: beybladeluan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: beybladeluan
+    ports:
+      - '5432:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+volumes:
+  pg_data:

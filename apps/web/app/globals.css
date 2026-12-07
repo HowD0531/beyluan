@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* 品牌主色：改這裡就能換整站配色（bg-brand-600、text-brand-700 …）。目前沿用 MG 的綠色。 */
+@theme {
+  --color-brand-50: oklch(98.2% 0.018 155.826);
+  --color-brand-100: oklch(96.2% 0.044 156.743);
+  --color-brand-600: oklch(62.7% 0.194 149.214);
+  --color-brand-700: oklch(52.7% 0.154 150.069);
+}
+
+@theme inline {
+  --font-sans: var(--font-noto-sans-tc), Arial, "Microsoft JhengHei", sans-serif;
+}
+
+body {
+  background: #ffffff;
+  color: #171717;
+  font-family: var(--font-sans);
+}
+
+/* iPhone 底部安全區 */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}

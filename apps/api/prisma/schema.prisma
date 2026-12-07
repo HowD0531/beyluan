@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+// PENDING（待確認）→ CONFIRMED（已確認）→ SHIPPED（已出貨）→ COMPLETED（已完成）
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+enum DeliveryType {
+  PICKUP
+  DELIVERY
+}
+
+// PENDING（待估價）→ QUOTED（已報價）→ ACCEPTED（已成交）／CLOSED（已結案）
+enum QuoteStatus {
+  PENDING
+  QUOTED
+  ACCEPTED
+  CLOSED
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+/// LINE 使用者，由 LIFF ID Token 換發 session 時建立。
+model Member {
+  id          String   @id @default(cuid())
+  lineUid     String   @unique
+  displayName String
+  pictureUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orders Order[]
+  quotes Quote[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  categoryId  String?
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  images      String[]
+  /// null 代表不追蹤庫存
+  stock       Int?
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems OrderItem[]
+
+  @@index([isPublished, createdAt])
+}
+
+model Order {
+  id           String       @id @default(cuid())
+  orderNo      String       @unique
+  memberId     String
+  status       OrderStatus  @default(PENDING)
+  deliveryType DeliveryType
+
+  recipientName   String
+  recipientPhone  String
+  deliveryAddress String?
+  remark          String?
+
+  subtotal    Decimal @db.Decimal(10, 2)
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  member Member      @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  items  OrderItem[]
+
+  @@index([memberId, createdAt])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  productId   String
+  // 下單當下的商品名稱與單價快照
+  productName String
+  unitPrice   Decimal @db.Decimal(10, 2)
+  quantity    Int
+  subtotal    Decimal @db.Decimal(10, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+/// 估價單：使用者填寫後傳到 LINE 聊天室，由老闆評估價格。
+model Quote {
+  id            String      @id @default(cuid())
+  quoteNo       String      @unique
+  memberId      String
+  status        QuoteStatus @default(PENDING)
+  itemName      String
+  description   String
+  quantity      Int         @default(1)
+  expectedPrice Decimal?    @db.Decimal(10, 2)
+  contactPhone  String?
+  /// 老闆報的價格
+  quotedPrice   Decimal?    @db.Decimal(10, 2)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([memberId, createdAt])
+}
